@@ -7,23 +7,21 @@ from backend.app.services.vector_store import VectorStore
 def confidence_aware_retrieve(
     query: str,
     store: VectorStore,
+    required_facets: list[str],
     initial_top_k: int = 5,
     max_top_k: int = 20,
     confidence_threshold: float = 0.65,
-    similarity_threshold: float = 0.55,
+    query_variants: list[str] | None = None,
 ) -> dict[str, Any]:
-    """
-    Perform adaptive retrieval using confidence scoring.
-    """
     result = adaptive_retrieve(
         query=query,
         store=store,
+        required_facets=required_facets,
         initial_top_k=initial_top_k,
         max_top_k=max_top_k,
         confidence_threshold=confidence_threshold,
-        similarity_threshold=similarity_threshold,
+        query_variants=query_variants,
     )
 
     result["strategy"] = "confidence_aware"
-
     return result

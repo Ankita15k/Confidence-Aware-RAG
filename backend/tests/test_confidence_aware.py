@@ -30,19 +30,20 @@ def test_confidence_aware_retrieval():
         result = confidence_aware_retrieve(
             query="What is RAG?",
             store=None,
+            required_facets=["RAG definition"],
             initial_top_k=5,
             max_top_k=20,
             confidence_threshold=0.65,
-            similarity_threshold=0.55,
         )
 
     mock_retrieve.assert_called_once_with(
         query="What is RAG?",
         store=None,
+        required_facets=["RAG definition"],
         initial_top_k=5,
         max_top_k=20,
         confidence_threshold=0.65,
-        similarity_threshold=0.55,
+        query_variants=None,
     )
 
     assert result["strategy"] == "confidence_aware"
@@ -70,11 +71,15 @@ def test_confidence_aware_retrieval_preserves_adaptive_expansion():
     with patch(
         "backend.app.strategies.confidence_aware.adaptive_retrieve",
         return_value=mock_result.copy(),
-    ):
+    ) as mock_retrieve:
+
         result = confidence_aware_retrieve(
             query="Explain RAG",
             store=None,
+            required_facets=["RAG architecture"],
         )
+
+    mock_retrieve.assert_called_once()
 
     assert result["retrieval_info"]["final_top_k"] == 10
     assert result["retrieval_info"]["adaptive_retrieval_used"] is True
