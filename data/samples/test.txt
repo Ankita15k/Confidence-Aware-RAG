@@ -1,0 +1,2 @@
+Confidence-Aware RAG test document.
+This document tests text extraction.
