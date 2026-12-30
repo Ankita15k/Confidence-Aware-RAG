@@ -1,0 +1,4 @@
+f15567f38099f3615f5b8a685c0aef449c11ad90d3da3735e8d1b98115b40616  data/raw/nq_open/NQ-open.dev.jsonl
+0c93aaf13b12f855628489665e4ef85ffb8573ad444646f11f4fabdc57a0aabf  data/raw/nq_open/NQ-open.train.jsonl
+68c118e21ce36835394138d5b82f9e0f306c7e612503adabbfc14dc2e22cb79a  data/raw/squad_v2/dev-v2.0.json
+1705ee784db78cbbaacc3191a75b5467dd18c95e38455bdca956d35a6aa5c442  data/raw/squad_v2/train-v2.0.json
