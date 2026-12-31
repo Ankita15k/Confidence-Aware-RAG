@@ -24,4 +24,9 @@ def confidence_aware_retrieve(
     )
 
     result["strategy"] = "confidence_aware"
+    result.setdefault("abstained", len(result.get("results", [])) == 0)
+    result.setdefault(
+        "evidence_status",
+        "insufficient" if result["abstained"] else "sufficient",
+    )
     return result

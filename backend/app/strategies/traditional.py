@@ -21,12 +21,19 @@ def traditional_retrieve(
         top_k=top_k,
     )
 
+    abstained = len(results) == 0
+    evidence_status = "insufficient" if abstained else "sufficient"
+
     return {
         "query": query,
         "strategy": "traditional",
         "results": results,
+        "abstained": abstained,
+        "evidence_status": evidence_status,
         "retrieval_info": {
             "top_k": top_k,
             "retrieved_count": len(results),
+            "abstained": abstained,
+            "evidence_status": evidence_status,
         },
     }

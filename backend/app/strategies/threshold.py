@@ -31,14 +31,26 @@ def threshold_retrieve(
         if result["score"] >= similarity_threshold
     ]
 
+    abstained = len(filtered_results) == 0
+    evidence_status = "insufficient" if abstained else "sufficient"
+
     return {
         "query": query,
         "strategy": "threshold",
         "results": filtered_results,
+        "abstained": abstained,
+        "evidence_status": evidence_status,
+        "decision_reason": (
+            f"No chunks met similarity threshold ({similarity_threshold:.2f})."
+            if abstained
+            else f"{len(filtered_results)} chunk(s) met similarity threshold."
+        ),
         "retrieval_info": {
             "top_k": top_k,
             "similarity_threshold": similarity_threshold,
             "retrieved_count": len(results),
             "filtered_count": len(filtered_results),
+            "abstained": abstained,
+            "evidence_status": evidence_status,
         },
     }

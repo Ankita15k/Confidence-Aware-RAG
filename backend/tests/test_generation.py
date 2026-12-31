@@ -76,6 +76,22 @@ def test_generate_extracts_source_metadata(monkeypatch):
     )
 
     assert result["answer"] == "RAG retrieves relevant evidence. [Source 1]"
+    assert result["abstained"] is False
+    assert result["cited_source_ids"] == [1]
+    assert result["invalid_citations"] == []
+    assert result["citations_valid"] is True
     assert len(result["sources"]) == 1
     assert result["sources"][0]["score"] == 0.91
     assert result["sources"][0]["metadata"]["chunk_id"] == "doc1_p1_c1"
+
+
+def test_validate_citations_flags_unknown_source_ids():
+    sources = [{"source_id": 1}, {"source_id": 2}]
+    report = generation.validate_citations(
+        "Supported [Source 1] and hallucinated [Source 99].",
+        sources,
+    )
+
+    assert report["cited_source_ids"] == [1]
+    assert report["invalid_citations"] == [99]
+    assert report["citations_valid"] is False
