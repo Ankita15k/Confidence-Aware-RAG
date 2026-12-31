@@ -1,0 +1,44 @@
+from typing import Any
+
+from backend.app.services.retrieval import retrieve_chunks
+from backend.app.services.vector_store import VectorStore
+
+
+def threshold_retrieve(
+    query: str,
+    store: VectorStore,
+    top_k: int = 5,
+    similarity_threshold: float = 0.55,
+) -> dict[str, Any]:
+    """
+    Retrieve top-k chunks and filter them using
+    a fixed similarity threshold.
+    """
+    if not 0.0 <= similarity_threshold <= 1.0:
+        raise ValueError(
+            "Similarity threshold must be between 0 and 1."
+        )
+
+    results = retrieve_chunks(
+        query=query,
+        store=store,
+        top_k=top_k,
+    )
+
+    filtered_results = [
+        result
+        for result in results
+        if result["score"] >= similarity_threshold
+    ]
+
+    return {
+        "query": query,
+        "strategy": "threshold",
+        "results": filtered_results,
+        "retrieval_info": {
+            "top_k": top_k,
+            "similarity_threshold": similarity_threshold,
+            "retrieved_count": len(results),
+            "filtered_count": len(filtered_results),
+        },
+    }

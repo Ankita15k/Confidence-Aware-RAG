@@ -10,3 +10,16 @@ similarity_threshold: 0.55
 confidence_threshold: 0.65
 
 random_seed: 42
+# Confidence component weights (provisional)
+confidence_weights:
+  semantic_similarity: 0.20
+  evidence_relevance: 0.25
+  evidence_agreement: 0.20
+  evidence_coverage: 0.20
+  retrieval_stability: 0.15
+
+# Evidence coverage
+coverage_threshold: 0.70
+
+# Retrieval stability
+stability_runs: 3
