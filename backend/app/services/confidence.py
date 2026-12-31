@@ -11,6 +11,7 @@ from backend.app.services.confidence_components import (
     calculate_evidence_agreement,
     calculate_evidence_coverage,
     calculate_retrieval_stability,
+    predict_relevance_pairs,
 )
 from backend.app.services.retrieval import retrieve_chunks
 from backend.app.services.vector_store import VectorStore
@@ -105,13 +106,15 @@ def calculate_confidence(
     """
     Calculate composite confidence using five indicators.
 
+    Query-passage relevance scores are reused for evidence
+    coverage when the query itself is a required facet.
+
     Retrieval stability is calculated only when at least
     two meaning-preserving query variants are supplied.
 
     Missing stability is excluded and remaining weights
     are normalized.
     """
-
     if not isinstance(query, str) or not query.strip():
         raise ValueError("Query cannot be empty.")
 
@@ -138,16 +141,59 @@ def calculate_confidence(
 
     components = {
         "semantic_similarity": calculate_semantic_similarity(results),
-        "evidence_relevance": calculate_evidence_relevance(
-            query, results
-        ),
         "evidence_agreement": calculate_evidence_agreement(results),
-        "evidence_coverage": calculate_evidence_coverage(
+    }
+
+    if query in required_facets and results:
+        passages = []
+
+        for result in results:
+            if not isinstance(result, dict):
+                raise ValueError("Each result must be a dictionary.")
+
+            metadata = result.get("metadata")
+
+            if not isinstance(metadata, dict):
+                raise ValueError("Each result must contain metadata.")
+
+            passage = metadata.get("text")
+
+            if not isinstance(passage, str) or not passage.strip():
+                raise ValueError(
+                    "Each result must contain non-empty passage text."
+                )
+
+            passages.append(passage)
+
+        relevance_scores = predict_relevance_pairs(
+            query,
+            passages,
+        )
+
+        components["evidence_relevance"] = round(
+            float(np.mean(relevance_scores)),
+            4,
+        )
+
+        components["evidence_coverage"] = calculate_evidence_coverage(
             required_facets,
             results,
             threshold=config["coverage_threshold"],
-        ),
-    }
+            precomputed_scores={
+                query: relevance_scores,
+            },
+        )
+
+    else:
+        components["evidence_relevance"] = (
+            calculate_evidence_relevance(query, results)
+        )
+
+        components["evidence_coverage"] = calculate_evidence_coverage(
+            required_facets,
+            results,
+            threshold=config["coverage_threshold"],
+        )
 
     weights = config["confidence_weights"].copy()
 
