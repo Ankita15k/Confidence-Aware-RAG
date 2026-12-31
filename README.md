@@ -2,145 +2,227 @@
 
 # Confidence-Aware Retrieval-Augmented Generation (RAG)
 
-**Evidence-first question answering with multi-indicator confidence scoring, bounded adaptive retrieval, and calibrated abstention.**
+**Evidence-first question answering with five-indicator confidence scoring, bounded adaptive retrieval, calibrated abstention, and verifiable source citations.**
 
-![Python](https://img.shields.io/badge/Python-3.10%2B-3776AB?logo=python&logoColor=white)
+![Python](https://img.shields.io/badge/Python-3.12-3776AB?logo=python&logoColor=white)
 ![PyTorch](https://img.shields.io/badge/PyTorch-CPU%20%7C%20CUDA-EE4C2C?logo=pytorch&logoColor=white)
-![FastAPI](https://img.shields.io/badge/FastAPI-Backend-009688?logo=fastapi&logoColor=white)
+![FastAPI](https://img.shields.io/badge/FastAPI-REST%20API-009688?logo=fastapi&logoColor=white)
 ![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
-![Vite](https://img.shields.io/badge/Vite-8-646CFF?logo=vite&logoColor=white)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-06B6D4?logo=tailwindcss&logoColor=white)
-![FAISS](https://img.shields.io/badge/FAISS-Vector%20Search-0081FB)
-![Status](https://img.shields.io/badge/Status-Active%20Development%20(2026--2027)-orange)
+![FAISS](https://img.shields.io/badge/FAISS-IndexIDMap2-0081FB)
+![Tests](https://img.shields.io/badge/Tests-127%20passed-22c55e)
+![Reproducibility](https://img.shields.io/badge/Reproducibility-PASS-22c55e)
+![Lint](https://img.shields.io/badge/ESLint-0%20errors-22c55e)
 
 </div>
 
 ---
 
-> **Research Integrity Note:** This repository is an academic research prototype (SRS v1.0, Academic Year 2026–2027). No benchmark numbers or improvements are claimed prior to execution — all results are generated through reproducible, logged experiments using the shared evaluation harness.
+> **Research Integrity:** Every metric reported in this README comes directly from a saved, reproducible experiment run (`experiments/runs/2026-12-31_125802_squad_v2_val_strat20_e1_e2_e3/`). Preliminary pilot findings are labeled honestly with their sample size and current limitations.
 
 ---
 
 ## Table of Contents
 
 - [Overview](#overview)
-- [Why Confidence-Aware RAG?](#why-confidence-aware-rag)
+- [Key Highlights](#key-highlights)
+- [Preliminary Benchmark Results (SQuAD 2.0 Pilot)](#preliminary-benchmark-results-squad-20-pilot)
 - [System Architecture](#system-architecture)
-- [Core Methodology](#core-methodology)
-  - [Five-Indicator Confidence Scoring](#five-indicator-confidence-scoring)
-  - [Adaptive Retrieval & Abstention](#adaptive-retrieval--abstention)
+- [Core Research Methodology](#core-research-methodology)
+  - [Three Comparative Strategies](#three-comparative-strategies)
+  - [Five-Indicator Confidence Score](#five-indicator-confidence-score)
+  - [Bounded Adaptive Retrieval & Abstention](#bounded-adaptive-retrieval--abstention)
+- [Web Application Studio](#web-application-studio)
 - [Repository Structure](#repository-structure)
-- [Tech Stack](#tech-stack)
-- [Getting Started](#getting-started)
-  - [Prerequisites](#prerequisites)
-  - [Backend Setup](#backend-setup)
-  - [Frontend Setup](#frontend-setup)
-- [API Overview](#api-overview)
-- [Datasets & Evaluation](#datasets--evaluation)
-- [Roadmap & Team](#roadmap--team)
+- [Quick Start](#quick-start)
+- [Testing, Reproducibility & Benchmarking](#testing-reproducibility--benchmarking)
+- [REST API Reference](#rest-api-reference)
+- [Implementation Roadmap Status](#implementation-roadmap-status)
 - [Documentation](#documentation)
-- [Key Design Safeguards](#key-design-safeguards)
+- [Team & Academic Context](#team--academic-context)
 
 ---
 
 ## Overview
 
-Conventional Retrieval-Augmented Generation (RAG) systems rely heavily on raw semantic similarity scores to retrieve context for a Large Language Model (LLM). High semantic similarity, however, does **not** guarantee that retrieved passages are accurate, non-contradictory, or sufficient to answer a question — which leads to fluent but unsupported answers (hallucinations).
+Conventional Retrieval-Augmented Generation (RAG) systems rely heavily on raw vector similarity scores to retrieve context for a Large Language Model (LLM). High semantic similarity does **not** guarantee that retrieved passages actually answer the question, agree with each other, or cover multi-part requirements — often causing fluent hallucinations.
 
-**Confidence-Aware RAG** reframes the RAG pipeline around a single research question:
+**Confidence-Aware RAG** centers the entire pipeline on a single question:
 
 > *Does the retrieved evidence contain enough relevant and reliable information to support an answer?*
 
 Instead of blindly forwarding top-K chunks to an LLM, the system:
-1. Evaluates retrieved evidence across **five independent quality indicators**.
-2. Computes a normalized **composite confidence score**.
-3. Runs **bounded adaptive retrieval** to expand context when evidence is weak.
-4. **Explicitly abstains** when evidence remains insufficient or unreliable.
-5. Generates **source-grounded answers with verifiable citations** only when sufficiency conditions are met.
+1. Evaluates retrieved evidence across **five independent quality indicators** (`S`, `R`, `A`, `C`, `Q`).
+2. Computes a normalized **composite confidence score** with explicit decision diagnostics.
+3. Expands retrieval **adaptively and boundedly** ($K \rightarrow \min(2K, K_{\max})$) when initial evidence is weak.
+4. **Explicitly abstains** when evidence remains insufficient or unreliable — skipping unnecessary LLM generation.
+5. Generates **source-grounded answers** with post-generation **`[Source N]` citation validation**.
 
 ---
 
-## Why Confidence-Aware RAG?
+## Key Highlights
 
-All three strategies share the same corpus, embedding model, LLM adapter, prompt template, and evaluation harness for fair comparison:
+- **Full-stack working prototype:** FastAPI backend, SQLite persistence, FAISS `IndexIDMap2(IndexFlatIP)` vector store with SHA-256 corpus manifests, and a responsive React 19 + Tailwind CSS 4 + Lucide React research studio.
+- **Fair 3-way research harness:** Evaluates **Traditional (E1)**, **Fixed-Threshold (E2)**, and **Confidence-Aware (E3)** strategies over the exact same corpus, embeddings, config, and metrics.
+- **Grounded LLM generation:** Lazy-loaded `Qwen/Qwen2.5-0.5B-Instruct` with an 8-rule grounding prompt and automated citation verification flagging unknown `[Source N]` IDs.
+- **Evaluation, calibration & ablation ready:** `Precision@K`, `Recall@K`, `MRR`, `NDCG@K`, `EM`, `Token F1`, `Abstention Rate`, `Selective Risk`, `Answer Support Rate`, Platt scaling (`ECE` / `Brier Score`), and component-wise ablations.
+- **Verified quality:** **`127` passing backend unit & integration tests**, **0 ESLint errors**, clean Vite production build, and `scripts/check_reproducibility.py` passing on Python `3.12.3`.
 
-| Experiment | Strategy | Decision Mechanism | Purpose |
-| :---: | :--- | :--- | :--- |
-| **E1** | **Traditional RAG** | Retrieve top-K chunks → pass directly to LLM. | Baseline with no evidence acceptance gate. |
-| **E2** | **Fixed Similarity-Threshold RAG** | Retrieve top-K → filter by a fixed similarity threshold → answer or abstain. | Measures what a similarity-only gate achieves. |
-| **E3** | **Confidence-Aware RAG** *(Proposed)* | Score 5 evidence indicators → adaptively expand retrieval → answer only if sufficient, else abstain. | Evaluates the multi-indicator reliability framework. |
+---
+
+## Preliminary Benchmark Results (SQuAD 2.0 Pilot)
+
+Stratified sample of **20 SQuAD 2.0 validation queries** (`10` answerable + `10` unanswerable, `random_seed = 42`, commit `4cd2480`) searched against the **complete `1,204`-context validation corpus** (`enable_generation = False`, untuned provisional weights):
+
+| Strategy | Precision@5 | Recall@5 | MRR | NDCG@5 | Abstention Rate | Mean Rounds | Mean Context (chars) | Mean Retrieval Latency |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| **E1 — Traditional RAG** | `0.180` | `0.900` | `0.850` | `0.863` | `0.0%` | `1.00` | `3,841.95` | `5.15 ms` |
+| **E2 — Threshold RAG** ($\tau = 0.55$) | `0.160` | `0.800` | `0.750` | `0.763` | `35.0%` | `1.00` | `1,187.60` | `4.95 ms` |
+| **E3 — Confidence-Aware RAG** ($T = 0.65$) | `0.180` | `0.900` | `0.850` | `0.863` | `30.0%` | `1.60` | `7,527.10` | `24.49 s` |
+
+### Key Measured Findings
+- **Retrieval quality preserved:** Fixed similarity thresholding (**E2**) lost **10 percentage points** on `Recall@5`, `MRR`, and `NDCG@5`, while **E3** preserved full baseline retrieval (`0.900 / 0.850 / 0.863`).
+- **Positive confidence separation (even untuned):** E3 mean composite confidence was **`0.7162`** on answerable queries vs. **`0.6590`** on unanswerable queries (`+0.0572` gap).
+- **Documented CPU trade-off:** 1-round E3 queries ran in **`2.47–7.85 s`**, whereas 3-round expansions (`5 → 10 → 20`) ran in **`63–84 s`** due to pairwise NLI scoring on CPU.
+
+> Full confusion matrix, latency profile, limitations, and next-step experiments are documented in the **[Research Paper Draft](docs/research_paper_draft.md)**.
 
 ---
 
 ## System Architecture
 
 ```mermaid
-flowchart TD
-    U[User] --> FE[React + Tailwind Web App]
-    FE -->|HTTP / JSON| API[FastAPI Backend]
+flowchart TB
+    %% Styling — high contrast on both light and dark GitHub themes
+    classDef client fill:#eef2ff,stroke:#4f46e5,stroke-width:1.5px,color:#1e1b4b
+    classDef api fill:#ecfeff,stroke:#0891b2,stroke-width:1.5px,color:#164e63
+    classDef store fill:#fef3c7,stroke:#d97706,stroke-width:1.5px,color:#78350f
+    classDef ml fill:#f5f3ff,stroke:#7c3aed,stroke-width:1.5px,color:#4c1d95
+    classDef gate fill:#fff1f2,stroke:#e11d48,stroke-width:1.5px,color:#881337
+    classDef accept fill:#ecfdf5,stroke:#059669,stroke-width:1.5px,color:#064e3b
+    classDef eval fill:#f1f5f9,stroke:#475569,stroke-width:1.5px,color:#0f172a
 
-    subgraph Ingestion ["Document Processing & Indexing"]
-        direction TB
-        UP[PDF / TXT Upload & Validation] --> EXT[Text Extraction & Cleaning]
-        EXT --> CHK[Chunking + Metadata Preservation]
-        CHK --> EMB1[Sentence Transformers Embeddings]
-        EMB1 --> IDX[(FAISS Index + Metadata Store)]
+    subgraph Client["Presentation Layer — React 19 + Tailwind CSS 4"]
+        UI["Research Studio UI<br/>Dashboard • Documents • Ask & Verify • Research Lab"]
     end
 
-    subgraph Query ["Confidence-Aware Query Pipeline"]
-        direction TB
-        Q[User Query Validation] --> EMB2[Query Embedding]
-        EMB2 --> RET[Initial Top-K Retrieval]
-        RET --> CE[5-Indicator Confidence Engine]
-        CE --> AC{Adaptive Controller}
-        AC -->|Retrieve More| RET
-        AC -->|Insufficient Evidence| ABS[Abstention Response]
-        AC -->|Accept Evidence| GEN[Grounded LLM Generation + Citations]
+    subgraph API["API Layer — FastAPI (/api/*) + Pydantic v2"]
+        RD["/api/documents/*<br/>Upload • List • Delete • Index"]
+        RQ["/api/query<br/>E1 / E2 / E3 Execution"]
+        RE["/api/experiments/*<br/>Run • List • Inspect"]
     end
 
-    API --> UP
-    API --> Q
-    IDX <--> RET
-    ABS --> FE
-    GEN --> FE
+    subgraph Ingest["Document Ingestion & Indexing Pipeline"]
+        direction LR
+        VAL["PDF / TXT<br/>Validation"] --> EXT["PyMuPDF / UTF-8<br/>Extraction"]
+        EXT --> CHK["Chunking +<br/>Provenance"]
+        CHK --> EMB_D["all-MiniLM-L6-v2<br/>Embeddings"]
+    end
+
+    subgraph Storage["Persistent Storage & Artifacts"]
+        SQL[("SQLite DB<br/>documents • chunks • experiments")]
+        FAISS[("FAISS IndexIDMap2<br/>+ SHA-256 Manifest")]
+    end
+
+    subgraph Query["Online Query & Evidence Verification Pipeline"]
+        direction TB
+        QE["Query Embedding<br/>(all-MiniLM-L6-v2)"] --> RET["Top-K Semantic Retrieval"]
+        RET --> STRAT{"Selected Strategy"}
+
+        STRAT -->|"E1 Traditional"| GEN
+        STRAT -->|"E2 Threshold (sim ≥ τ)"| TCHECK{"Any chunk<br/>clears τ?"}
+        TCHECK -->|"Yes"| GEN
+        TCHECK -->|"No"| ABS
+
+        STRAT -->|"E3 Confidence-Aware"| CONF["5-Indicator Confidence Engine<br/>S: Cosine • R: ms-marco Cross-Enc<br/>A: DeBERTa NLI • C: Coverage • Q: Stability"]
+        CONF --> DEC{"Sufficient?<br/>C ≥ T & guards"}
+        DEC -->|"No & K < Kmax"| EXP["Expand & Deduplicate<br/>K ← min(2K, Kmax)"]
+        EXP --> RET
+        DEC -->|"No & exhausted"| ABS["Explicit Abstention<br/>(Skips LLM Generation)"]
+        DEC -->|"Yes"| GEN["Grounded Generation<br/>Qwen2.5-0.5B-Instruct<br/>+ Citation Validator"]
+    end
+
+    subgraph Eval["Evaluation & Reproducibility Harness"]
+        HARN["Shared Runner & Metrics<br/>P@K • R@K • MRR • NDCG • EM/F1<br/>Selective Risk • Platt ECE/Brier • Ablations"]
+        RUNS[("experiments/runs/*<br/>config • env • predictions • metrics")]
+        HARN --> RUNS
+    end
+
+    UI -->|"HTTP / JSON"| RD
+    UI -->|"HTTP / JSON"| RQ
+    UI -->|"HTTP / JSON"| RE
+
+    RD --> VAL
+    CHK --> SQL
+    EMB_D --> FAISS
+    RD -.->|"Delete -> Rebuild"| FAISS
+
+    RQ --> QE
+    FAISS <--> RET
+
+    ABS -->|"abstained: true + reason"| UI
+    GEN -->|"answer + [Source N] + scores"| UI
+
+    RE --> HARN
+    HARN --> SQL
+    HARN -.->|"Evaluates"| Query
+
+    class UI client
+    class RD,RQ,RE api
+    class SQL,FAISS,RUNS store
+    class VAL,EXT,CHK,EMB_D,QE,RET,CONF,EXP ml
+    class STRAT,TCHECK,DEC,ABS gate
+    class GEN accept
+    class HARN eval
 ```
-
-The research pipeline is cleanly separated from the web application layer behind typed interfaces (`Retriever`, `Strategy`, `ConfidenceEngine`, `AdaptiveController`, `Generator`, and `Evaluator`), allowing embedding models, vector indexes, LLMs, and scoring rules to be swapped independently.
 
 ---
 
-## Core Methodology
+## Core Research Methodology
 
-### Five-Indicator Confidence Scoring
+### Three Comparative Strategies
 
-Given a query $q$ and retrieved evidence set $E = \{e_1, e_2, \dots, e_n\}$, the confidence engine computes a normalized composite score:
-
-$$C(E, q) = w_1 S + w_2 R + w_3 A + w_4 C + w_5 Q$$
-
-subject to $w_i \ge 0$ and $\sum_{i=1}^{5} w_i = 1$, where weights are selected on a held-out validation split and frozen before test evaluation.
-
-| Symbol | Indicator | What It Measures | Key Safeguard |
+| ID | Strategy | Behavior | Abstention Gate |
 | :---: | :--- | :--- | :--- |
-| **`S`** | **Semantic Similarity** | Aggregated similarity between query and retrieved passages. | Must match index metric (e.g., L2-normalized `IndexFlatIP` for cosine similarity). |
-| **`R`** | **Evidence Relevance** | Whether passages actually help answer the specific question. | Evaluated separately from raw embedding similarity (e.g., cross-encoder / classifier). |
-| **`A`** | **Evidence Agreement** | Consistency or contradiction among independent passages. | Duplicate / near-duplicate chunks are collapsed so copies cannot inflate agreement. |
-| **`C`** | **Evidence Coverage** | Fraction of required question facets supported by evidence. | Prevents high-similarity partial matches from answering multi-part questions. |
-| **`Q`** | **Retrieval Consistency** | Stability of retrieved sets under controlled retrieval changes. | Measured via overlap metrics (e.g., Jaccard); interpreted alongside `R` and `C`. |
+| **E1** | **Traditional RAG** | Fixed top-$K$ retrieval passed straight to generator. | Only on empty index. |
+| **E2** | **Fixed-Threshold RAG** | Retains only chunks with cosine similarity $\ge \tau$. | When no chunk clears $\tau$. |
+| **E3** | **Confidence-Aware RAG** | Scores 5 indicators, expands $K$ adaptively, validates sufficiency. | When confidence $< T$ at $K_{\max}$, max rounds, or no new unique chunks. |
 
-> **Important:** The composite score $C(E, q)$ is an evidence-reliability indicator, **not** automatically a probability of correctness. Calibration (e.g., Platt / isotonic scaling) against a defined correctness target is required before interpreting ECE or Brier Score.
+### Five-Indicator Confidence Score
 
-### Adaptive Retrieval & Abstention
+Given query $q$ and retrieved evidence set $E = \{e_1, \dots, e_n\}$:
 
-```text
-Initialize: evidence = retrieve(question, top_k=initial_k)
-Repeat up to max_rounds:
-  1. Score evidence -> C(E, q) and component breakdown
-  2. If sufficiency criteria are met -> ACCEPT & generate grounded answer
-  3. Else if len(evidence) >= max_k or no new chunks remain -> ABSTAIN
-  4. Else expand retrieval (deduplicated by chunk_id) and repeat
-```
+$$C(E, q) = w_1 S + w_2 R + w_3 A + w_4 C + w_5 Q, \qquad w_i \ge 0,\; \sum_{i=1}^{5} w_i = 1$$
 
-Abstention returns an explicit structured status (`abstained: true`, `evidence_status: "insufficient"`) together with component scores and the decision reason, rather than presenting an unsupported answer as fact.
+| Symbol | Indicator | Backing Model / Method | Provisional Weight |
+| :---: | :--- | :--- | :---: |
+| **`S`** | **Semantic Similarity** | Normalized FAISS cosine similarity (`all-MiniLM-L6-v2`) | `0.20` |
+| **`R`** | **Evidence Relevance** | `cross-encoder/ms-marco-MiniLM-L-6-v2` | `0.25` |
+| **`A`** | **Evidence Agreement** | `cross-encoder/nli-deberta-v3-small` pairwise NLI (deduplicated) | `0.20` |
+| **`C`** | **Evidence Coverage** | Facet support fraction *(reuses `R` scores when query is a facet)* | `0.20` |
+| **`Q`** | **Retrieval Stability** | Jaccard overlap across query variants *(renormalized if omitted)* | `0.15` |
+
+> **Important:** $C(E, q)$ is a composite reliability indicator — **not** a calibrated probability of factual correctness. Calibration (`PlattCalibrator` in `experiments/evaluation/calibration.py`) is fitted on a held-out validation split before interpreting ECE or Brier Score.
+
+### Bounded Adaptive Retrieval & Abstention
+
+- Deduplicates passages by `chunk_id` / `evidence_id` across expansion rounds.
+- Stops early if expansion returns no new unique passages (`stopped_no_new_items`).
+- Supports `max_rounds`, `min_relevance`, and `min_coverage` sufficiency safeguards.
+- Returns explicit `abstained`, `evidence_status` (`"sufficient"` | `"insufficient"`), `decision_reason`, and `retrieval_rounds`.
+
+---
+
+## Web Application Studio
+
+Built with **React 19**, **Vite 8**, **Tailwind CSS 4**, and **Lucide React**:
+
+| Route | Page | Features |
+| :--- | :--- | :--- |
+| `/` | **Dashboard** | Live backend health, document/chunk/experiment KPIs, E1/E2/E3 comparison cards, 5-indicator overview |
+| `/documents` | **Document Library** | Drag-and-drop PDF/TXT uploader (10 MB validation), chunk inspector modal, **Rebuild FAISS Index**, delete with automatic vector purge & rebuild |
+| `/query` | **Ask & Verify** | Strategy switcher (`E1`/`E2`/`E3`), collapsible parameter sliders, explicit abstention banner, citation validity badge, timing/rounds pills, radial SVG **Confidence Gauge** + 5-indicator bars, source provenance cards |
+| `/experiments` | **Research Lab** | Launch E1/E2/E3 evaluations from the UI, browse saved runs, compare `Precision@5`, `Recall@5`, `MRR`, `NDCG@5`, `Abstention Rate`, rounds, and mean latency |
 
 ---
 
@@ -150,195 +232,160 @@ Abstention returns an explicit structured status (`abstained: true`, `evidence_s
 confidence-aware-rag/
 ├── backend/
 │   ├── app/
-│   │   ├── main.py                      # FastAPI entry point
+│   │   ├── main.py                         # FastAPI entry point, CORS, lifespan, /api mounts
 │   │   ├── api/
-│   │   │   ├── routes_documents.py      # Upload, list, delete, index endpoints
-│   │   │   ├── routes_query.py          # Strategy-selectable QA endpoint
-│   │   │   └── routes_experiments.py    # Experiment execution & results endpoints
+│   │   │   ├── routes_documents.py         # Upload, list, get chunks, delete, rebuild index
+│   │   │   ├── routes_query.py             # E1/E2/E3 query execution + abstention + citations
+│   │   │   └── routes_experiments.py       # Run, list, and inspect evaluation runs
 │   │   ├── core/
-│   │   │   ├── config.py                # Application & model configuration
-│   │   │   └── logging_config.py        # Structured logging setup
-│   │   ├── schemas/                     # Pydantic request/response contracts
+│   │   │   ├── config.py                   # Paths, upload limits, Qwen generation config
+│   │   │   └── logging_config.py           # Structured application logging
+│   │   ├── schemas/
+│   │   │   └── api.py                      # Pydantic request/response contracts
 │   │   ├── services/
-│   │   │   ├── ingestion.py             # PDF/TXT validation & extraction
-│   │   │   ├── chunking.py              # Configurable chunking + metadata
-│   │   │   ├── embeddings.py            # Sentence Transformers wrapper
-│   │   │   ├── vector_store.py          # FAISS index persistence & mapping
-│   │   │   ├── retrieval.py             # Semantic retrieval interface
-│   │   │   ├── confidence.py            # 5-indicator confidence engine
-│   │   │   ├── adaptive.py              # Bounded adaptive retrieval controller
-│   │   │   └── generation.py            # Grounded LLM adapter & citation checks
+│   │   │   ├── ingestion.py                # PDF/TXT validation & extraction
+│   │   │   ├── chunking.py                 # Configurable chunking + provenance
+│   │   │   ├── pipeline.py                 # Ingestion -> chunking orchestration
+│   │   │   ├── database.py                 # SQLite documents, chunks & experiments store
+│   │   │   ├── embeddings.py               # Sentence Transformers wrapper
+│   │   │   ├── vector_store.py             # FAISS IndexIDMap2 save/load & validation
+│   │   │   ├── index_manager.py            # Active store cache + SHA-256 index manifests
+│   │   │   ├── retrieval.py                # Indexing & semantic retrieval interface
+│   │   │   ├── confidence_components.py    # Individual S, R, A, C, Q scorers
+│   │   │   ├── confidence.py               # Composite score + weight renormalization
+│   │   │   ├── adaptive.py                 # Bounded adaptive controller & abstention
+│   │   │   └── generation.py               # Qwen2.5-0.5B-Instruct + citation validation
 │   │   └── strategies/
-│   │       ├── traditional.py           # E1: Traditional RAG
-│   │       ├── threshold.py             # E2: Fixed similarity-threshold RAG
-│   │       └── confidence_aware.py      # E3: Confidence-Aware RAG
-│   ├── tests/                           # Unit & integration test suite (pytest)
-│   └── requirements.txt                 # Backend dependencies
-├── frontend/                            # React 19 + Vite + Tailwind CSS 4 UI
-├── data/
-│   ├── raw/                             # Raw benchmark datasets (git-ignored)
-│   ├── processed/                       # Normalized JSONL splits (git-ignored)
-│   └── samples/                         # Tiny permitted example files only
-├── artifacts/
-│   ├── indexes/                         # Persisted FAISS indexes (git-ignored)
-│   ├── embeddings/                      # Cached embedding arrays (git-ignored)
-│   └── models/                          # Local model artifacts (git-ignored)
+│   │       ├── traditional.py              # E1: Traditional RAG
+│   │       ├── threshold.py                # E2: Fixed similarity-threshold RAG
+│   │       └── confidence_aware.py         # E3: Confidence-Aware RAG
+│   └── tests/                              # 127 passing unit & integration tests (pytest)
+├── frontend/                               # React 19 + Vite 8 + Tailwind CSS 4 Studio
 ├── experiments/
-│   ├── configs/                         # Reproducible YAML experiment configs
-│   ├── runs/                            # Raw run outputs & logs (git-ignored)
-│   └── reports/                         # Aggregated tables, plots & reports
-├── scripts/                             # Dataset download, preprocessing & eval scripts
-├── docs/                                # SRS & Complete Implementation Handbook
-├── requirements-lock.txt                # Locked Python environment freeze
-├── .env.example                         # Environment variable template
-├── .gitignore
+│   ├── configs/base.yaml                   # Shared model, threshold & weight configuration
+│   ├── evaluation/
+│   │   ├── metrics.py                      # Retrieval, EM/F1, reliability & calibration metrics
+│   │   ├── calibration.py                  # Platt scaling calibrator
+│   │   ├── ablation.py                     # Component-wise ablation config builder
+│   │   └── runner.py                       # Shared E1/E2/E3 harness + manifest persistence
+│   └── runs/                               # Saved reproducible run outputs (git-ignored)
+├── scripts/
+│   ├── normalize_squad.py / validate_squad.py
+│   ├── normalize_nq.py / validate_nq.py
+│   ├── check_reproducibility.py            # Environment, package & config verifier
+│   └── run_squad_benchmark.py              # Stratified SQuAD 2.0 E1/E2/E3 runner
+├── reports/
+│   ├── dataset_summary.md                  # Dataset split counts & validation report
+│   └── checksums/raw_datasets.sha256       # Raw dataset SHA-256 checksums
+├── docs/
+│   ├── SRS_RAG.md                          # Software Requirements Specification v1.0
+│   ├── Confidence_Aware_RAG_Implementation_Handbook.md
+│   └── research_paper_draft.md             # Formatted manuscript draft with pilot results
+├── .env.example                            # Environment variable template
+├── requirements-lock.txt                   # Locked Python environment freeze
 └── README.md
 ```
 
 ---
 
-## Tech Stack
+## Quick Start
 
-| Layer | Technologies |
-| :--- | :--- |
-| **Core ML & NLP** | Python 3.10+, PyTorch (CPU-compatible, optional CUDA), Hugging Face Transformers, Sentence Transformers (`all-MiniLM-L6-v2` starter) |
-| **Vector Search** | FAISS (`IndexFlatIP` / `IndexFlatL2`) with persistent JSONL/manifest metadata |
-| **RAG Pipeline** | Custom modular Python pipeline (no opaque black-box abstractions) |
-| **Backend API** | FastAPI, Uvicorn, Pydantic |
-| **Frontend UI** | React 19, Vite 8, Tailwind CSS 4, React Router 7, Axios |
-| **Document Parsing** | PyMuPDF (PDF), UTF-8 text loader (TXT) |
-| **Evaluation & Plots** | scikit-learn, Hugging Face `evaluate`, NumPy, Pandas, Matplotlib, Plotly |
-| **Testing & Tooling** | pytest, ESLint, Git & GitHub |
-| **Optional Storage** | PostgreSQL (metadata, experiment records, query logs) |
-
----
-
-## Getting Started
-
-### Prerequisites
-
-- **Python** 3.10+ (CPU mode supported; 16 GB RAM recommended)
-- **Node.js** LTS & npm
-- **Git**
-
-### Backend Setup
-
+### 1. Environment Configuration
 ```bash
-# 1. Activate or create the virtual environment
-python3 -m venv .venv
-source .venv/bin/activate          # Ubuntu / macOS
-# .venv\Scripts\activate           # Windows PowerShell
-
-# 2. Install locked dependencies (or populate backend/requirements.txt)
-python -m pip install --upgrade pip
-pip install -r requirements-lock.txt
-
-# 3. Copy environment template and configure values
 cp .env.example .env
-
-# 4. Run the FastAPI server (once backend/app/main.py is implemented)
-cd backend
-uvicorn app.main:app --reload --host 127.0.0.1 --port 8000
 ```
 
-> **Note:** Repository scaffolding is currently in place. Backend module files under `backend/app/` are prepared as stubs following the [Implementation Handbook](docs/Confidence_Aware_RAG_Implementation_Handbook.md).
-
-### Frontend Setup
-
+### 2. Start the FastAPI Backend (Terminal 1)
 ```bash
-cd frontend
+cd /home/ankita/confidence-aware-rag
+.venv/bin/uvicorn backend.app.main:app --reload --host 127.0.0.1 --port 8000
+```
+- Interactive Swagger UI: `http://127.0.0.1:8000/docs`
+- Health check: `http://127.0.0.1:8000/api/health`
+
+### 3. Start the React Studio (Terminal 2)
+```bash
+export PATH=/home/ankita/.nvm/versions/node/v26.15.1/bin:$PATH
+cd /home/ankita/confidence-aware-rag/frontend
 npm install
 npm run dev
 ```
-
-Available frontend scripts: `npm run dev`, `npm run build`, `npm run lint`, and `npm run preview`.
+- Web UI: `http://localhost:5173` *(Vite proxies `/api` directly to port `8000`)*
 
 ---
 
-## API Overview
+## Testing, Reproducibility & Benchmarking
 
-Planned FastAPI REST endpoints specified in the SRS:
+```bash
+# Run full backend unit + end-to-end integration test suite (127 tests)
+.venv/bin/pytest -q
 
-| Method | Endpoint | Purpose |
+# Verify Python environment, packages, configs, and dataset checksums
+.venv/bin/python scripts/check_reproducibility.py
+
+# Run stratified SQuAD 2.0 E1/E2/E3 benchmark (saves full manifest)
+.venv/bin/python -m scripts.run_squad_benchmark --per-class 10 --run-name squad_pilot
+
+# Frontend lint & production build
+cd frontend && npm run lint && npm run build
+```
+
+---
+
+## REST API Reference
+
+All endpoints follow SRS §8.2 and are documented live at `/docs`:
+
+| Method | Endpoint | Description |
 | :--- | :--- | :--- |
-| `GET` | `/api/health` | Service health check |
-| `POST` | `/api/documents/upload` | Validate and upload PDF / TXT documents |
-| `GET` | `/api/documents` | List documents and processing status |
-| `DELETE` | `/api/documents/{id}` | Remove document and rebuild/purge its vectors |
-| `POST` | `/api/documents/index` | Process documents and build/update FAISS index |
-| `POST` | `/api/query` | Run a question with `traditional`, `threshold`, or `confidence_aware` strategy |
+| `GET` | `/api/health` | Service health check (`{"status": "ok"}`) |
+| `POST` | `/api/documents/upload` | Validate (PDF/TXT, ≤10 MB), extract, chunk & store document |
+| `GET` | `/api/documents` | List all uploaded documents |
+| `GET` | `/api/documents/{document_id}` | Fetch document metadata and extracted chunks |
+| `DELETE` | `/api/documents/{document_id}` | Delete file, cascade DB chunks & rebuild FAISS index |
+| `POST` | `/api/documents/index` | Embed DB chunks, rebuild FAISS & persist SHA-256 manifest |
+| `POST` | `/api/query` | Run query via `traditional`, `threshold`, or `confidence_aware` |
 | `GET` | `/api/experiments` | List recorded experiment runs |
-| `POST` | `/api/experiments/run` | Trigger an evaluation run |
-| `GET` | `/api/experiments/{id}` | Retrieve experiment configuration and metrics |
+| `POST` | `/api/experiments/run` | Execute E1/E2/E3 evaluation and persist run manifest |
+| `GET` | `/api/experiments/{experiment_id}` | Retrieve experiment configuration and metrics |
 
 ---
 
-## Datasets & Evaluation
+## Implementation Roadmap Status
 
-### Benchmark Datasets
-
-Large datasets are **never committed to Git** and are kept unchanged in `data/raw/`.
-
-| Dataset | Role | Notes |
-| :--- | :--- | :--- |
-| **SQuAD 2.0** | Primary QA + unanswerability benchmark | Supports both retrieval/answer evaluation and evidence-sufficiency abstention tests. |
-| **Natural Questions Open** | Realistic information-need evaluation | Must be paired with a separately documented passage corpus (e.g., Wikipedia snapshot). |
-
-### Evaluation Metrics
-
-| Category | Metrics |
-| :--- | :--- |
-| **Retrieval** | `Recall@K`, `Precision@K`, `MRR` |
-| **Answer Quality** | `Exact Match (EM)`, `Token-level F1` |
-| **Reliability** | `Abstention Rate`, `Selective Risk`, `Answer Support Rate` |
-| **Calibration** | `Expected Calibration Error (ECE)`, `Brier Score` *(post-calibration only)* |
-| **Efficiency** | Embedding, retrieval, generation & total latency; retrieval rounds; context size |
-
-### Ablation & Robustness Suite
-
-- **Component ablations:** Full model vs. removing `S`, `R`, `A`, `C`, `Q`, adaptive retrieval, or abstention individually.
-- **Robustness tests:** Irrelevant context, contradictory evidence, insufficient evidence, high-similarity non-answering passages, duplicate passages, unanswerable questions, and threshold sensitivity sweeps.
-- **Statistical reporting:** Mean, standard deviation, run count, seeds, and exact split IDs across all experiments.
-
----
-
-## Roadmap & Team
-
-### 16-Week Schedule
-
-| Weeks | Phase | Key Checkpoint |
-| :---: | :--- | :--- |
-| **1–2** | Literature review & planning | Research question, architecture, repo layout & configs |
-| **3–4** | Dataset preparation | Validated scripts, preserved splits & corpus docs |
-| **5–6** | Baseline implementation | Embeddings, FAISS, retrieval tests & Traditional RAG |
-| **7–9** | Proposed methodology | 5-indicator engine, adaptive controller & abstention |
-| **10–12** | Research experiments | E1/E2/E3 comparison, ablations & robustness tests |
-| **13–14** | Application integration | FastAPI, React dashboard & end-to-end testing |
-| **15–16** | Final validation & delivery | Reproducible runs, 6–8 page manuscript & demo |
-
-### Team Responsibilities
-
-| Role | Primary Ownership | Key Deliverables |
-| :--- | :--- | :--- |
-| **Member 1** | Dataset & Research | Literature review, dataset acquisition, normalization & splits |
-| **Member 2** | Embeddings & Retrieval | Chunking, Sentence Transformers, FAISS index & retrieval metrics |
-| **Member 3** | RAG & LLM | LLM adapter, grounding prompts, citations & Traditional RAG |
-| **Member 4** | Confidence Engine | 5 indicators, composite score, adaptive retrieval & abstention |
-| **Member 5** | Evaluation & Integration | Shared evaluator, FastAPI backend, React UI & system tests |
+| Phase | Milestone | Status |
+| :---: | :--- | :---: |
+| **0–1** | Environment, Git & Repository Layout | Complete |
+| **2** | SQuAD 2.0 & NQ-Open Preprocessing & Validation | Complete |
+| **3–5** | Ingestion, Chunking, Embeddings & FAISS Retrieval | Complete |
+| **6–7** | Traditional RAG (**E1**) & Threshold RAG (**E2**) | Complete |
+| **8–9** | 5-Indicator Confidence Engine, Adaptive Retrieval & Abstention | Complete |
+| **10** | Grounded Qwen2.5-0.5B Generation & Citation Validation | Complete |
+| **11** | Shared Evaluator, EM/F1, Reliability, Calibration & Ablations | Complete |
+| **12** | FastAPI Backend (all 9 SRS §8.2 endpoints + CORS + Swagger) | Complete |
+| **13** | React 19 + Tailwind CSS 4 + Lucide React Research Studio | Complete |
+| **14** | Integration Tests, Index Manifests, `.env.example` & Reproducibility Check | Complete |
+| **15** | Pilot Benchmark & Manuscript Draft *(full-scale tuning & generation runs pending)* | In Progress |
 
 ---
 
 ## Documentation
 
-- **[Software Requirements Specification (SRS v1.0)](docs/SRS_RAG.md)** — Full functional/non-functional requirements, research methodology, evaluation plan, API spec, and acceptance criteria.
-- **[Complete Implementation Handbook](docs/Confidence_Aware_RAG_Implementation_Handbook.md)** — Phase-by-phase build guide from environment setup through experiments, testing, integration, and final manuscript.
+- **[Research Paper Draft](docs/research_paper_draft.md)** — Full manuscript outline/draft with verified SQuAD 2.0 pilot results, confusion matrix, latency analysis, and next experiments.
+- **[Software Requirements Specification (SRS v1.0)](docs/SRS_RAG.md)** — Functional/non-functional requirements, methodology, evaluation plan, and API spec.
+- **[Complete Implementation Handbook](docs/Confidence_Aware_RAG_Implementation_Handbook.md)** — Step-by-step build guide from empty repo to tested research prototype.
+- **[Dataset Preparation Report](reports/dataset_summary.md)** — Split counts, validation checks, and limitations for SQuAD 2.0 & NQ-Open.
 
 ---
 
-## Key Design Safeguards
+## Team & Academic Context
 
-- **CPU-first reproducibility:** Works without a GPU; CUDA is optional acceleration.
-- **No data leakage:** Thresholds, weights, prompts, and calibration mappings are tuned only on validation splits and frozen prior to test evaluation.
-- **Verifiable citations:** Generated source IDs are validated against retrieved evidence objects — model-invented citations are rejected.
-- **Consistent deletion:** Deleting a document removes or rebuilds its vector entries so stale chunks cannot appear in retrieval results.
-- **Security hygiene:** File type/size validation, sanitized document IDs, path-traversal protection, and no secrets committed to source control.
+Academic Year **2026–2027** • 5-Member Research Project (16-Week Roadmap):
+
+| Role | Primary Ownership |
+| :--- | :--- |
+| **Member 1** | Dataset acquisition, normalization, splits & literature review |
+| **Member 2** | Chunking, Sentence Transformers embeddings, FAISS & retrieval metrics |
+| **Member 3** | LLM adapter, grounding prompts, citation validation & Traditional RAG |
+| **Member 4** | Five-indicator confidence engine, adaptive retrieval & abstention |
+| **Member 5** | Shared evaluation harness, FastAPI backend, React Studio & integration |
