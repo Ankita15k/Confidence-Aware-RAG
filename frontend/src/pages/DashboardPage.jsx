@@ -113,22 +113,22 @@ export default function DashboardPage() {
   ]
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-7">
       {/* Hero Banner */}
-      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1120] via-slate-900 to-indigo-950 p-6 sm:p-8 text-white shadow-sm">
+      <section className="relative overflow-hidden rounded-2xl bg-gradient-to-br from-[#0B1120] via-slate-900 to-indigo-950 p-7 sm:p-8 text-white shadow-sm">
         <div className="absolute -right-16 -top-16 h-64 w-64 rounded-full bg-indigo-500/20 blur-3xl pointer-events-none" />
         <div className="absolute -bottom-20 left-1/3 h-56 w-56 rounded-full bg-violet-500/15 blur-3xl pointer-events-none" />
 
         <div className="relative z-10 flex flex-col lg:flex-row lg:items-center lg:justify-between gap-6">
           <div className="max-w-2xl">
-            <span className="inline-flex items-center gap-1.5 rounded-full bg-white/10 px-3 py-1 text-xs font-medium text-indigo-200 ring-1 ring-inset ring-white/15 mb-4">
-              <Gauge className="w-3.5 h-3.5" />
+            <span className="inline-flex items-center gap-2 rounded-full bg-white/10 px-3.5 py-1.5 text-xs font-medium text-indigo-100 ring-1 ring-inset ring-white/20 mb-4">
+              <Gauge className="w-4 h-4" />
               Evidence-First Question Answering
             </span>
             <h2 className="text-2xl sm:text-3xl font-bold tracking-tight">
               Confidence-Aware RAG Studio
             </h2>
-            <p className="mt-2.5 text-sm sm:text-base text-slate-300 leading-relaxed">
+            <p className="mt-3 text-[15px] text-slate-200 leading-relaxed">
               Evaluate retrieved evidence before generation using five quality indicators,
               bounded adaptive retrieval, explicit abstention, and verifiable source citations.
             </p>
@@ -136,14 +136,14 @@ export default function DashboardPage() {
           <div className="flex flex-wrap gap-3 shrink-0">
             <Link
               to="/query"
-              className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 px-4 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-950/40 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl bg-indigo-500 hover:bg-indigo-400 px-5 py-2.5 text-sm font-semibold text-white shadow-lg shadow-indigo-950/40 transition-colors"
             >
               <Sparkles className="w-4 h-4" />
               Ask a Question
             </Link>
             <Link
               to="/documents"
-              className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-4 py-2.5 text-sm font-semibold text-white ring-1 ring-inset ring-white/20 transition-colors"
+              className="inline-flex items-center gap-2 rounded-xl bg-white/10 hover:bg-white/15 px-5 py-2.5 text-sm font-semibold text-white ring-1 ring-inset ring-white/20 transition-colors"
             >
               Manage Documents
               <ArrowRight className="w-4 h-4" />
@@ -153,16 +153,16 @@ export default function DashboardPage() {
       </section>
 
       {/* KPI Grid */}
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-5">
         {kpis.map(({ label, value, icon: Icon, color }) => (
           <div
             key={label}
-            className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-xs hover:border-slate-300 transition-colors"
+            className="rounded-2xl bg-white border border-slate-200/90 p-6 shadow-xs hover:border-slate-300 transition-colors"
           >
-            <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-medium text-slate-500">{label}</span>
-              <span className={`p-2 rounded-xl ring-1 ring-inset ${color}`}>
-                <Icon className="w-4 h-4" />
+            <div className="flex items-center justify-between mb-3.5">
+              <span className="text-sm font-medium text-slate-600">{label}</span>
+              <span className={`p-2.5 rounded-xl ring-1 ring-inset ${color}`}>
+                <Icon className="w-5 h-5" />
               </span>
             </div>
             <p className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
@@ -173,42 +173,42 @@ export default function DashboardPage() {
       </section>
 
       {/* Retrieval Strategies */}
-      <section className="space-y-3">
-        <div className="flex items-center justify-between">
+      <section className="space-y-4">
+        <div className="flex flex-wrap items-end justify-between gap-2">
           <div>
-            <h3 className="text-sm font-semibold text-slate-900">
+            <h3 className="text-base font-semibold text-slate-900">
               Comparative Retrieval Strategies
             </h3>
-            <p className="text-xs text-slate-500">
+            <p className="text-sm text-slate-600 mt-0.5">
               All three strategies share the same corpus, embeddings, and evaluation harness.
             </p>
           </div>
           <Link
             to="/experiments"
-            className="text-xs font-medium text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1"
+            className="text-sm font-medium text-indigo-600 hover:text-indigo-700 inline-flex items-center gap-1.5"
           >
             Open Research Lab
-            <ArrowRight className="w-3.5 h-3.5" />
+            <ArrowRight className="w-4 h-4" />
           </Link>
         </div>
 
-        <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+        <div className="grid grid-cols-1 md:grid-cols-3 gap-5">
           {STRATEGIES.map(({ id, name, desc, accent, icon: Icon }) => (
             <div
               key={id}
-              className="rounded-2xl bg-white border border-slate-200/80 p-5 shadow-xs hover:shadow-sm transition-all flex flex-col justify-between"
+              className="rounded-2xl bg-white border border-slate-200/90 p-6 shadow-xs hover:shadow-sm transition-all flex flex-col justify-between"
             >
               <div>
-                <div className="flex items-center justify-between mb-3">
+                <div className="flex items-center justify-between mb-3.5">
                   <span
-                    className={`inline-flex items-center gap-1 rounded-full px-2.5 py-0.5 text-[11px] font-semibold ring-1 ring-inset ${accent}`}
+                    className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-xs font-semibold ring-1 ring-inset ${accent}`}
                   >
                     {id}
                   </span>
-                  <Icon className="w-4 h-4 text-slate-400" />
+                  <Icon className="w-5 h-5 text-slate-400" />
                 </div>
-                <h4 className="text-sm font-semibold text-slate-900">{name}</h4>
-                <p className="mt-1.5 text-xs text-slate-600 leading-relaxed">{desc}</p>
+                <h4 className="text-base font-semibold text-slate-900">{name}</h4>
+                <p className="mt-2 text-sm text-slate-600 leading-relaxed">{desc}</p>
               </div>
             </div>
           ))}
@@ -216,28 +216,28 @@ export default function DashboardPage() {
       </section>
 
       {/* Five Indicators Strip */}
-      <section className="rounded-2xl bg-white border border-slate-200/80 p-5 sm:p-6 shadow-xs">
-        <div className="flex items-center gap-2 mb-4">
-          <Activity className="w-4 h-4 text-indigo-600" />
-          <h3 className="text-sm font-semibold text-slate-900">
+      <section className="rounded-2xl bg-white border border-slate-200/90 p-6 shadow-xs">
+        <div className="flex items-center gap-2.5 mb-4">
+          <Activity className="w-5 h-5 text-indigo-600" />
+          <h3 className="text-base font-semibold text-slate-900">
             Five-Indicator Composite Confidence Model
           </h3>
         </div>
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-4">
           {INDICATORS.map(({ code, label, desc }) => (
             <div
               key={code}
-              className="rounded-xl bg-slate-50 border border-slate-200/70 p-3.5"
+              className="rounded-xl bg-slate-50 border border-slate-200/80 p-4"
             >
-              <div className="flex items-center gap-2 mb-1.5">
-                <span className="inline-flex h-6 w-6 items-center justify-center rounded-lg bg-indigo-600 text-[11px] font-bold text-white">
+              <div className="flex items-center gap-2.5 mb-2">
+                <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-indigo-600 text-xs font-bold text-white">
                   {code}
                 </span>
-                <span className="text-xs font-semibold text-slate-900 truncate">
+                <span className="text-sm font-semibold text-slate-900 leading-tight">
                   {label}
                 </span>
               </div>
-              <p className="text-[11px] text-slate-600 leading-snug">{desc}</p>
+              <p className="text-xs text-slate-600 leading-relaxed">{desc}</p>
             </div>
           ))}
         </div>

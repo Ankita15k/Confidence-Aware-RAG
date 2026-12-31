@@ -1,9 +1,9 @@
 import { getConfidenceMeta } from '../utils/confidence'
 
-export default function ConfidenceGauge({ score = 0, abstained = false, size = 112 }) {
+export default function ConfidenceGauge({ score = 0, abstained = false, size = 128 }) {
   const clamped = Math.max(0, Math.min(1, Number(score) || 0))
   const meta = getConfidenceMeta(clamped, abstained)
-  const stroke = 9
+  const stroke = 10
   const radius = (size - stroke) / 2
   const circumference = 2 * Math.PI * radius
   const offset = circumference * (1 - clamped)
@@ -36,7 +36,7 @@ export default function ConfidenceGauge({ score = 0, abstained = false, size = 1
         <span className="text-2xl font-bold tracking-tight text-slate-900 tabular-nums">
           {clamped.toFixed(2)}
         </span>
-        <span className="text-[10px] font-medium uppercase tracking-wider text-slate-500">
+        <span className="text-xs font-medium uppercase tracking-wider text-slate-500">
           Score
         </span>
       </div>
