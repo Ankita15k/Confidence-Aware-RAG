@@ -9,14 +9,48 @@ from backend.app.core.config import (
     UPLOAD_DIR,
     ensure_upload_directory,
 )
-from backend.app.services.pipeline import process_document
+from backend.app.schemas.api import IndexRequest
 from backend.app.services.database import (
-    save_document,
+    delete_document as db_delete_document,
     get_document,
     get_document_chunks,
+    list_documents as db_list_documents,
+    save_document,
 )
+from backend.app.services.index_manager import rebuild_index_from_db
+from backend.app.services.pipeline import process_document
 
 router = APIRouter(prefix="/documents", tags=["Documents"])
+
+
+@router.get("")
+@router.get("/")
+async def list_documents():
+    documents = db_list_documents()
+    return {
+        "documents": documents,
+        "count": len(documents),
+    }
+
+
+@router.post("/index")
+async def index_documents(request: IndexRequest | None = None):
+    payload = request or IndexRequest()
+    try:
+        summary = rebuild_index_from_db(
+            document_ids=payload.document_ids,
+            index_name=payload.index_name,
+            persist=True,
+        )
+        return {
+            "status": "indexed",
+            **summary,
+        }
+    except Exception as exc:
+        raise HTTPException(
+            status_code=500,
+            detail=f"Indexing failed: {str(exc)}",
+        ) from exc
 
 
 @router.post("/upload")
@@ -97,4 +131,36 @@ async def retrieve_document(document_id: str):
     return {
         "document": document,
         "chunks": chunks,
+    }
+
+
+@router.delete("/{document_id}")
+async def delete_document(document_id: str):
+    document = get_document(document_id)
+
+    if document is None:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found.",
+        )
+
+    stored_filename = document.get("stored_filename")
+    deleted = db_delete_document(document_id)
+    if not deleted:
+        raise HTTPException(
+            status_code=404,
+            detail="Document not found.",
+        )
+
+    if stored_filename:
+        file_path = UPLOAD_DIR / Path(stored_filename).name
+        file_path.unlink(missing_ok=True)
+
+    # Rebuild the active FAISS index so deleted chunks cannot remain retrievable.
+    index_summary = rebuild_index_from_db(persist=True)
+
+    return {
+        "status": "deleted",
+        "document_id": document_id,
+        "index": index_summary,
     }
